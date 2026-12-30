@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>눈대중 테스트</title>
-<meta name="claude:search" content="감으로 맞히는 한국어 미니게임. 라면 물 550ml 붓기, 삐뚤빼뚤한 피자 반으로 자르기, 10초 세기 세 판을 하고 점수와 칭호를 받는다. 노란 배경에 빨간 냄비와 피자, 달걀 캐릭터가 나온다. 눈썰미 게임, 감각 테스트, 심리테스트풍 공유 게임.">
+<meta name="claude:search" content="감으로 맞히는 한국어 미니게임 모음. 목록에서 라면 물 550ml 붓기, 피자 반 가르기, 10초 세기, 떡볶이 색 맞추기, 사탕 개수 맞히기, 호떡 동그라미 그리기 중 하나를 고르거나 여섯 판을 이어서 하고 점수와 칭호를 받는다. 노란 배경에 음식 캐릭터가 나온다. 눈썰미 게임, 감각 테스트.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
@@ -10,16 +10,25 @@ html,body{height:100%}
 body{margin:0;color-scheme:light;background:#ffc91f;color:#3a0d08;font:17px/1.5 'IBM Plex Sans KR','Apple SD Gothic Neo',sans-serif;word-break:keep-all;overflow-x:clip}
 main{min-height:100%;max-width:560px;margin:auto;padding:16px;display:flex;flex-direction:column;align-items:center;text-align:center}
 h1,h2,.big{font-family:'Black Han Sans','Apple SD Gothic Neo',sans-serif;font-weight:400;line-height:1.08;margin:0}
-h1{font-size:clamp(46px,15vw,76px);color:#c91d14}
+h1{font-size:clamp(44px,14vw,68px);margin-top:6px;color:#c91d14}
 h2{font-size:clamp(32px,8.5vw,42px)}
 p{margin:6px 0 0}
-#dots{display:flex;gap:8px;height:12px;margin:4px 0 14px}
-#dots i{width:34px;height:10px;border-radius:9px;background:#e6a800}
+#bar{width:100%;display:flex;align-items:center;justify-content:space-between;margin:-6px 0 6px}
+#back{font-size:18px;color:#3a0d08;background:none;box-shadow:none;min-height:44px;padding:6px 10px 6px 0}
+#dots{display:flex;gap:6px}
+#dots i{width:22px;height:10px;border-radius:9px;background:#e6a800}
 #dots i.on{background:#c91d14}
 #stage{flex:1 1 220px;width:100%;min-height:210px;max-height:460px;touch-action:none;user-select:none;-webkit-user-select:none}
 #say{min-height:58px;font-weight:600}
 #say b{display:block;font:400 28px/1.15 'Black Han Sans',sans-serif;color:#b3170f}
-#ctl{width:100%;max-width:420px;display:grid;gap:10px;padding:8px 0 12px}
+#ctl{width:100%;max-width:420px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding:8px 0 12px}
+#ctl>*{grid-column:1/-1}#ctl>.half{grid-column:auto;padding-inline:6px;font-size:20px}
+label{display:grid;grid-template-columns:4em 1fr;align-items:center;font-weight:700;text-align:left}
+#list{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin:18px 0 10px}
+#list button{background:#fff;color:#3a0d08;box-shadow:0 5px 0 #d99b00;padding:12px 8px 10px;display:grid;justify-items:center;gap:2px;font-size:20px;touch-action:manipulation}
+#list svg{width:auto;height:84px;max-width:100%;margin-bottom:4px}
+#list small{font:600 14px/1.4 'IBM Plex Sans KR',sans-serif;color:#8f120b}
+@media(min-width:520px){#list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 button{font:400 23px/1.2 'Black Han Sans',sans-serif;color:#fff;background:#c91d14;border:0;border-radius:18px;padding:16px;min-height:60px;box-shadow:0 5px 0 #7d0e08;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button:active{transform:translateY(4px);box-shadow:0 1px 0 #7d0e08}
 button:disabled{opacity:.55;cursor:default}
@@ -36,9 +45,10 @@ small{font-size:14px}
 [hidden]{display:none!important}
 </style></head><body>
 <main>
-<div id="dots" aria-hidden="true"></div>
+<div id="bar"><button id="back">← 목록</button><div id="dots" aria-hidden="true"></div></div>
 <div id="head"></div>
 <svg id="stage" viewBox="0 0 360 340" role="img" aria-label="게임 화면"></svg>
+<div id="list"></div>
 <div id="card" hidden></div>
 <div id="say" aria-live="polite"></div>
 <div id="ctl"></div>
@@ -46,21 +56,15 @@ small{font-size:14px}
 <script>
 {
 const $=i=>document.getElementById(i),S=$('stage'),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=(a,b)=>a+Math.random()*(b-a);
-let step=-1,got=[],best=0,raf=0,release=()=>{};
-try{best=+localStorage.getItem('nundaejung-best')||0}catch{}
+let view='home',mode='one',cur=0,got=[],last=null,best={},raf=0,tm=0,release=()=>{};
+try{best=JSON.parse(localStorage.getItem('nundaejung-games'))||{}}catch{}
+const save=()=>{try{localStorage.setItem('nundaejung-games',JSON.stringify(best))}catch{}};
 
 const face=(x,y,m='smile',c='#3a0d08')=>`<g transform="translate(${x} ${y})" stroke="${c}" stroke-width="4" stroke-linecap="round" fill="none">${m=='sleep'?'<path d="M-25 0q7 6 14 0M11 0q7 6 14 0"/>':`<circle cx="-18" cy="0" r="4" fill="${c}"/><circle cx="18" cy="0" r="4" fill="${c}"/>`}${m=='wow'?`<ellipse cy="14" rx="5" ry="7" fill="${c}"/>`:m=='sad'?'<path d="M-8 17q8-9 16 0"/>':'<path d="M-9 11q9 10 18 0"/>'}</g><g fill="#ff6b4a" opacity=".55"><ellipse cx="${x-33}" cy="${y+11}" rx="8" ry="5"/><ellipse cx="${x+33}" cy="${y+11}" rx="8" ry="5"/></g>`;
 const mood=s=>s>=85?'wow':s>=55?'smile':'sad';
 const head=(t,d)=>$('head').innerHTML=`<h2>${t}</h2><p>${d}</p>`;
 const say=(b='',t='')=>$('say').innerHTML=(b?`<b>${b}</b>`:'')+t;
 const ctl=(...bs)=>{$('ctl').innerHTML='';return bs.map(([t,f,c])=>{const b=document.createElement('button');b.textContent=t;if(c)b.className=c;if(f)b.onclick=f;$('ctl').append(b);return b})};
-const dots=()=>$('dots').innerHTML=step<0?'':[0,1,2].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('');
-
-function finish(score,label,line){
-  score=Math.round(clamp(score,0,100));got[step]={score,label};
-  say(label,`${line} ${score}점`);
-  const [b]=ctl([step<2?'다음 판':'결과 보기',()=>go(step+1)]);b.disabled=true;setTimeout(()=>b.disabled=false,500);
-}
 
 /* 1. 물 붓기: 냄비는 위로 갈수록 넓어서 높이와 양이 비례하지 않는다 */
 const H=150,Y0=300,wid=h=>78+52*Math.pow(h/H,.6),vol=[0];
@@ -78,7 +82,7 @@ function water(){
     ${h>.5?`<path d="${shape(h)}" fill="#58b8e8"/><path d="M${180-wid(h)+4} ${Y0-h}h${2*wid(h)-8}" stroke="#d5f3ff" stroke-width="5"/>`:''}
     <path d="M44 146h272" stroke="#8f120b" stroke-width="12" stroke-linecap="round"/>
     <g transform="translate(180 62) rotate(${on?0:-14})"><path d="M-6 0L22-48h70q12 0 12 14v28q0 14-14 14H34L8 6z" fill="#c91d14"/><path d="M34 8h56q14 0 14-14v-6H28z" fill="#8f120b"/><path d="M40-48q18-24 38 0" fill="none" stroke="#3a0d08" stroke-width="7"/></g>
-    ${face(180,262,done?mood(got[0].score):on?'wow':'smile')}
+    ${face(180,262,done?mood(last.score):on?'wow':'smile')}
     ${done?`<path d="M${180-wid(t)-4} ${Y0-t}h${2*wid(t)+8}" stroke="#3a0d08" stroke-width="4" stroke-dasharray="9 7"/><text x="180" y="${Y0-t-9}" text-anchor="middle" font-size="17" font-weight="700" fill="#3a0d08">550ml</text>`:''}`};
   const tick=t=>{if(!on)return;ml=Math.min(cap,ml+(t-last)*.17);last=t;draw();if(ml>=cap){release();return}raf=requestAnimationFrame(tick)};
   const start=()=>{if(on||done||ml>=cap)return;on=true;last=performance.now();raf=requestAnimationFrame(tick)};
@@ -105,7 +109,7 @@ function pizza(){
   const draw=()=>{const s=done?9:0;S.innerHTML=`<rect x="12" y="8" width="336" height="322" rx="26" fill="#b3170f"/><rect x="12" y="8" width="336" height="312" rx="26" fill="#e8402f"/>
     <clipPath id="l"><rect width="${k}" height="340"/></clipPath><clipPath id="r"><rect x="${k}" width="${360-k}" height="340"/></clipPath>
     <g transform="translate(${-s})"><g clip-path="url(#l)">${body}</g></g><g transform="translate(${s})"><g clip-path="url(#r)">${body}</g></g>
-    ${face(180,170,done?mood(got[1].score):'smile')}
+    ${face(180,170,done?mood(last.score):'smile')}
     ${done?'':`<path d="M${k} 14v300" stroke="#3a0d08" stroke-width="3" stroke-dasharray="8 6"/><path d="M${k-15} 292h30l-5 40h-20z" fill="#3a0d08"/><path d="M${k-15} 292h30v-9q-15-18-30 0z" fill="#fff"/>`}`};
   const [cut]=ctl(['싹둑 자르기',()=>{done=true;const l=area(leftOf(P,k))/tot*100,e=Math.abs(l-50);finish(100-Math.max(0,e-.3)*6,`${l.toFixed(1)} : ${(100-l).toFixed(1)}`,e<1?'평화 협정 체결감이에요.':e<5?'작은 쪽이 눈치챘어요.':'친구 한 명 잃었어요.');S.onpointerdown=S.onpointermove=null;draw()}]);
   const r=document.createElement('input');Object.assign(r,{type:'range',id:'knife',min:40,max:320,step:.5,value:k});r.setAttribute('aria-label','칼 위치');cut.before(r);
@@ -122,7 +126,7 @@ function egg(){
   const draw=()=>{const hid=t0&&!done&&el>=3;
     S.innerHTML=`<ellipse cx="180" cy="316" rx="128" ry="13" fill="#e6a800"/><path d="M180 22c62 0 108 98 108 170S240 304 180 304 72 264 72 192 118 22 180 22z" fill="#fff"/><path d="M288 192c0 72-48 112-108 112S72 264 72 192q0-8 1-17c14 60 60 88 112 88s88-28 102-88q1 9 1 17z" fill="#ffe3b0"/>
     <text x="180" y="150" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="58" fill="#c91d14">${hid?'쿨쿨':t0?el.toFixed(done?2:1):'0.0'}</text>
-    ${face(180,196,done?mood(got[2].score):t0?'sleep':'smile')}
+    ${face(180,196,done?mood(last.score):t0?'sleep':'smile')}
     <path d="M84 246q96 44 192 0l-8 50q-88 44-176 0z" fill="#c91d14"/><path d="M84 246q96 44 192 0" stroke="#fff" stroke-width="7" fill="none"/>`};
   const tick=()=>{if(!t0||done)return;const was=el;el=(performance.now()-t0)/1000;if(el>=30)return stop();if(was<3.1)draw();raf=requestAnimationFrame(tick)};
   const stop=()=>{el=(performance.now()-t0)/1000;if(el<.5)return;done=true;cancelAnimationFrame(raf);const e=el-10,a=Math.abs(e);finish(100-Math.max(0,a-.05)*22,`${el.toFixed(2)}초`,a<.3?'머릿속에 초시계가 있네요.':e>0?'달걀이 지각했어요.':'성격이 급하시네요.');draw()};
@@ -131,35 +135,123 @@ function egg(){
   draw();
 }
 
+/* 4. 떡볶이 색: 3초 보고 기억해서 맞추기 */
+const lab=([h,s,l])=>{s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,c=l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));return c<=.04045?c/12.92:((c+.055)/1.055)**2.4},r=f(0),g=f(8),b=f(4),
+  L=Math.cbrt(.4122*r+.5363*g+.0515*b),M=Math.cbrt(.2119*r+.6807*g+.1074*b),N=Math.cbrt(.0883*r+.2817*g+.63*b);
+  return[.2105*L+.7936*M-.0041*N,1.978*L-2.4286*M+.4506*N,.0259*L+.7828*M-.8087*N]};
+const slider=(id,name,min,max,step,value,f)=>{const l=document.createElement('label');l.innerHTML=`${name}<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">`;const r=l.lastChild;r.oninput=()=>f(+r.value);l.input=r;return l};
+function sauce(){
+  const T=[rnd(4,38),85,rnd(34,58)],me=[45,85,70],css=c=>`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;let see='ready';
+  head('떡볶이 국물 색을 맞춰주세요','원조집 국물 색을 3초만 보여드려요. 잘 기억하세요.');say();
+  const draw=()=>{const a=see=='ready'?'#fff6d8':see=='look'||see=='done'?css(T):css(me),b=see=='done'?css(me):a;
+    S.innerHTML=`<ellipse cx="180" cy="300" rx="150" ry="20" fill="#e6a800"/><circle cx="180" cy="165" r="150" fill="#8f120b"/><circle cx="180" cy="160" r="150" fill="#fff"/>
+    <path d="M180 32a128 128 0 0 0 0 256z" fill="${a}"/><path d="M180 32a128 128 0 0 1 0 256z" fill="${b}"/><path d="M179 32h2v256h-2z" fill="${a}" opacity="${see=='done'?0:1}"/>
+    ${[[110,95,-30],[250,95,35],[92,205,25],[268,205,-25],[180,248,0]].map(([x,y,r])=>`<rect x="${x-34}" y="${y-11}" width="68" height="22" rx="11" fill="#fff" stroke="#3a0d08" stroke-opacity=".18" stroke-width="3" transform="rotate(${r} ${x} ${y})"/>`).join('')}
+    <circle cx="180" cy="160" r="46" fill="#fff6d8"/>${face(180,154,see=='done'?mood(last.score):see=='look'?'wow':'smile')}
+    ${see=='done'?'<g font-size="17" font-weight="700" fill="#3a0d08" text-anchor="middle"><text x="60" y="334">원조집</text><text x="300" y="334">내 국물</text></g>':''}`};
+  ctl(['3초 보기',()=>{see='look';ctl();say('잘 보세요!');draw();tm=setTimeout(()=>{see='mix';say();
+    const [ok]=ctl(['이 색이다',()=>{see='done';const p=lab(T),q=lab(me),e=Math.hypot(...p.map((x,i)=>x-q[i])),m=Math.round(clamp(100-e*300,0,100));
+      finish(100-Math.max(0,e-.008)*450,`일치도 ${m}%`,e<.03?'며느리도 모르는 비법을 아시네요.':e<.1?'옆집 떡볶이 정도는 돼요.':'이건 다른 음식이에요.');draw()}]);
+    ok.before(slider('hot','고추장',0,45,.5,0,v=>{me[0]=45-v;draw()}),slider('deep','졸이기',0,45,.5,0,v=>{me[2]=70-v;draw()}));draw()},3000)}]);
+  draw();
+}
+
+/* 5. 사탕 개수: 2초 보고 맞히기 */
+function candy(){
+  const N=Math.round(rnd(17,62)),C=['#c91d14','#58b8e8','#ffc91f','#f58ab0','#7ec850'],spots=[];
+  for(let r=0;r<10;r++)for(let c=0;c<8-r%2;c++)spots.push([79+c*28.8+r%2*14.4+rnd(-3,3),96+r*22.5+rnd(-3,3)]);
+  for(let i=spots.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]]}
+  const dotsvg=spots.slice(0,N).map(([x,y],i)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${C[i%5]}" stroke="#3a0d08" stroke-opacity=".25" stroke-width="2"/>`).join('');
+  let see='ready',g=40;
+  head('사탕이 몇 개일까요?','딱 2초만 보여드려요. 세지 말고 느끼세요.');say();
+  const draw=()=>{const open=see=='look'||see=='done';
+    S.innerHTML=`<ellipse cx="180" cy="322" rx="140" ry="12" fill="#e6a800"/><rect x="54" y="66" width="252" height="254" rx="34" fill="#fff" stroke="#8f120b" stroke-width="8"/><rect x="66" y="28" width="228" height="40" rx="12" fill="#c91d14"/><path d="M66 52h228v4q0 12-12 12H78q-12 0-12-12z" fill="#8f120b"/>
+    ${open?dotsvg:`<rect x="58" y="100" width="244" height="186" fill="#c91d14"/>${see=='mix'?`<text x="180" y="180" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="64" fill="#fff">${g}개</text>`:''}${face(180,see=='mix'?222:186,see=='mix'?'smile':'sleep','#fff')}`}`};
+  ctl(['2초 보기',()=>{see='look';ctl();say('지금!');draw();tm=setTimeout(()=>{see='mix';say();
+    const set=v=>{g=clamp(v,1,80);s.input.value=g;draw()};
+    const [,,ok]=ctl(['하나 빼기',()=>set(g-1),'sub half'],['하나 더하기',()=>set(g+1),'sub half'],['이만큼이다',()=>{see='done';const e=Math.abs(g-N);finish(100-e/N*150,`${g}개 (정답 ${N}개)`,!e?'혹시 사탕 공장 하세요?':e/N<.15?'거의 다 왔어요.':g>N?'욕심이 많으시네요.':'누가 몰래 먹은 줄 알았어요.');draw()}]);
+    const s=slider('count','개수',1,80,1,g,set);$('ctl').prepend(s);draw()},2000)}]);
+  draw();
+}
+
+/* 6. 호떡: 한 붓으로 동그라미 */
+function pancake(){
+  let p=[],on=false,fit=null;
+  head('호떡을 동그랗게 그려주세요','철판 위에 손을 떼지 말고 한 바퀴. 손을 떼면 바로 채점해요.');say('','철판에 대고 그려보세요');ctl();
+  const draw=()=>{const d=p.length>1?'M'+p.map(q=>q.map(n=>n.toFixed(1)).join(' ')).join('L'):'';
+    S.innerHTML=`<rect x="12" y="10" width="336" height="322" rx="30" fill="#7d0e08"/><rect x="12" y="6" width="336" height="314" rx="30" fill="#4d1a12"/><path d="M34 60q0-32 32-32h90" fill="none" stroke="#7a3a2c" stroke-width="7" stroke-linecap="round"/>
+    ${fit?`<path d="${d}Z" fill="#f0a94a" stroke="#b86a1c" stroke-width="9" stroke-linejoin="round"/><circle cx="${fit[0]}" cy="${fit[1]}" r="${fit[2]}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 7"/>${face(fit[0],fit[1]-4,mood(last.score))}`:`<path d="${d}" fill="none" stroke="#f0a94a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`}`};
+  const at=e=>{const m=S.getScreenCTM();return[(e.clientX-m.e)/m.a,(e.clientY-m.f)/m.d]};
+  const end=()=>{if(!on)return;on=false;
+    const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    /* 그리는 속도와 상관없도록 같은 간격의 점으로 바꾼다 */
+    const q=[];let carry=0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=len(a,b);let t=carry;while(t<l){q.push([a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l]);t+=3}carry=t-l}
+    const n=q.length||1,cx=q.reduce((s,a)=>s+a[0],0)/n,cy=q.reduce((s,a)=>s+a[1],0)/n,rs=q.map(a=>len(a,[cx,cy])),r=rs.reduce((s,x)=>s+x,0)/n;
+    let turn=0;for(let i=1;i<q.length;i++){let d=Math.atan2(q[i][1]-cy,q[i][0]-cx)-Math.atan2(q[i-1][1]-cy,q[i-1][0]-cx);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;turn+=d}
+    turn=Math.abs(turn);
+    if(r<45||turn<5||turn>7.6){say(r<45?'너무 작아요':turn>7.6?'한 바퀴만요':'한 바퀴를 다 돌아주세요','다시 그려보세요');p=[];draw();return}
+    const dev=Math.sqrt(rs.reduce((s,x)=>s+(x-r)**2,0)/n)/r,gap=len(q[0],q[n-1])/r,sc=100-Math.max(0,dev-.008)*520-Math.max(0,gap-.12)*25;
+    fit=[cx,cy,r];S.onpointerdown=S.onpointermove=S.onpointerup=S.onpointercancel=null;
+    finish(sc,`동그라미 ${Math.round(clamp(sc,0,100))}%`,sc>=90?'컴퍼스 삼키셨어요?':sc>=70?'시장에서 팔아도 되겠어요.':sc>=45?'수제라고 우기면 돼요.':'이건 감자예요.');draw()};
+  S.onpointerdown=e=>{e.preventDefault();on=true;p=[at(e)];try{S.setPointerCapture(e.pointerId)}catch{}say();draw()};
+  S.onpointermove=e=>{if(!on)return;const a=at(e),b=p[p.length-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])>2){p.push(a);draw()}};
+  S.onpointerup=S.onpointercancel=end;draw();
+}
+
+const pot='<path d="M22 40H10v14h14M98 40h12v14H96" fill="none" stroke="#8f120b" stroke-width="6"/><path d="M20 32h80l-7 44q-2 12-14 12H41q-12 0-14-12z" fill="#c91d14"/><path d="M15 32h90" stroke="#8f120b" stroke-width="8" stroke-linecap="round"/><path d="M60 4q14 16 0 20-14-4 0-20z" fill="#58b8e8"/>';
+const GAMES=[
+  {id:'water',name:'라면 물 550ml',run:water,pic:pot},
+  {id:'pizza',name:'피자 반 가르기',run:pizza,pic:'<circle cx="60" cy="48" r="42" fill="#d98a2b"/><circle cx="60" cy="48" r="34" fill="#fff0a8"/><g fill="#c91d14"><circle cx="44" cy="34" r="8"/><circle cx="78" cy="44" r="8"/><circle cx="50" cy="66" r="8"/></g><path d="M60 0v96" stroke="#3a0d08" stroke-width="4" stroke-dasharray="7 5"/>'},
+  {id:'egg',name:'10초 재우기',run:egg,pic:'<path d="M60 4c20 0 34 32 34 54S78 92 60 92 26 80 26 58 40 4 60 4z" fill="#fff" stroke="#ffe3b0" stroke-width="4"/><g transform="translate(12 12) scale(.8)">'+face(60,54,'sleep')+'</g>'},
+  {id:'sauce',name:'떡볶이 색 맞추기',run:sauce,pic:'<circle cx="60" cy="48" r="43" fill="#8f120b"/><circle cx="60" cy="46" r="42" fill="#fff"/><circle cx="60" cy="46" r="35" fill="#e2401b"/><g fill="#fff"><rect x="34" y="28" width="32" height="11" rx="5.5" transform="rotate(-20 50 34)"/><rect x="54" y="44" width="32" height="11" rx="5.5" transform="rotate(25 70 50)"/><rect x="36" y="58" width="32" height="11" rx="5.5"/></g>'},
+  {id:'candy',name:'사탕 개수 세기',run:candy,pic:'<rect x="24" y="20" width="72" height="72" rx="12" fill="#fff" stroke="#8f120b" stroke-width="5"/><rect x="28" y="4" width="64" height="16" rx="5" fill="#c91d14"/>'+[[40,78],[58,80],[78,77],[48,62],[68,62],[84,58],[38,46],[60,45]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="8" fill="${['#c91d14','#58b8e8','#ffc91f','#f58ab0'][i%4]}"/>`).join('')},
+  {id:'pancake',name:'호떡 동그랗게',run:pancake,pic:'<rect x="8" y="4" width="104" height="88" rx="14" fill="#4d1a12"/><circle cx="60" cy="48" r="31" fill="#f0a94a" stroke="#b86a1c" stroke-width="5"/><g transform="translate(12 10) scale(.8)">'+face(60,42)+'</g>'}
+];
 const RANK=[[95,'인간 계량컵','저울이 당신을 보고 배웁니다.'],[85,'눈금 달린 사람','눈에 자가 들어 있는 것 같아요.'],[70,'엄마 손맛 후계자','"적당히"의 뜻을 아는 사람이에요.'],[50,'대충의 달인','틀렸는데 표정은 당당해요.'],[0,'한강 라면 장인','계량컵을 꼭 사세요.']];
+const copy=async(t,b)=>{const was=b.dataset.t??=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='복사했어요!'}catch{b.textContent='화면을 캡처해주세요'}setTimeout(()=>b.textContent=was,2000)};
+
+/* 한 판이 끝날 때 각 게임이 부른다 */
+function finish(score,label,line){
+  score=Math.round(clamp(score,0,100));last={score,label};got[cur]=last;
+  const G=GAMES[cur],old=best[G.id],fresh=old==null||score>old;
+  if(fresh){best[G.id]=score;save()}
+  say(label,`${line} ${score}점${fresh&&old!=null?' (최고 기록!)':''}`);
+  const bs=mode=='all'?ctl([cur<GAMES.length-1?'다음 판':'결과 보기',()=>cur<GAMES.length-1?play(cur+1):result()])
+    :ctl(['한 번 더',()=>play(cur)],['자랑하기',e=>copy(`눈대중 테스트: ${G.name}\n${label}, ${score}점\n너는 몇 점?`,e.currentTarget),'sub half'],['다른 게임',home,'sub half']);
+  bs.forEach(b=>b.disabled=true);setTimeout(()=>bs.forEach(b=>b.disabled=false),500);
+}
+function show(v){
+  release();cancelAnimationFrame(raf);clearTimeout(tm);release=()=>{};
+  S.onpointerdown=S.onpointermove=S.onpointerup=S.onpointercancel=null;view=v;
+  $('bar').hidden=v=='home';S.style.display=v=='play'?'':'none';$('card').hidden=v!='result';$('list').hidden=v!='home';
+  $('dots').innerHTML=mode=='all'&&v!='home'?GAMES.map((_,i)=>`<i class="${i<=cur?'on':''}"></i>`).join(''):'';
+  $('say').hidden=v=='home';say();scrollTo(0,0);
+}
+function home(){
+  mode='one';got=[];show('home');
+  $('head').innerHTML='<h1>눈대중 테스트</h1><p>당신의 감은 몇 점인가요? 하나 골라보세요.</p>';
+  $('list').innerHTML=GAMES.map((g,i)=>`<button data-i="${i}"><svg viewBox="0 0 120 98" aria-hidden="true">${g.pic}</svg><span>${g.name}</span><small>${best[g.id]==null?'아직 안 해봤어요':`최고 ${best[g.id]}점`}</small></button>`).join('');
+  ctl([`${GAMES.length}판 이어서 하기`,()=>{mode='all';got=[];play(0)}]);
+}
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){mode='one';play(+b.dataset.i)}};
+$('back').onclick=home;
+function play(i){cur=i;show('play');GAMES[i].run()}
 function result(){
-  const avg=Math.round(got.reduce((s,g)=>s+g.score,0)/3),[,name,line]=RANK.find(r=>avg>=r[0]),fresh=avg>best;
-  if(fresh){best=avg;try{localStorage.setItem('nundaejung-best',best)}catch{}}
-  const N=['라면 물 550ml','피자 반 가르기','10초 재우기'];
-  $('head').innerHTML='';S.style.display='none';$('card').hidden=false;
-  $('card').innerHTML=`<h2>${name}</h2><p>${line}</p><div class="big">${avg}점</div><small>${fresh?'내 최고 기록이에요!':`내 최고 기록 ${best}점`}</small><dl>${got.map((g,i)=>`<div><dt>${N[i]}</dt><dd>${g.label}</dd><span><i style="width:${g.score}%"></i></span></div>`).join('')}</dl>`;
-  say();
-  const txt=`눈대중 테스트 ${avg}점\n나는 "${name}"\n\n🍜 ${got[0].label}\n🍕 ${got[1].label}\n🥚 ${got[2].label}\n\n너는 몇 점?`;
-  ctl(['결과 복사해서 자랑하기',async()=>{try{await navigator.clipboard.writeText(txt);say('','복사했어요. 카톡에 붙여넣으세요!')}catch{say('','복사가 막혀 있어요. 화면을 캡처해서 보내주세요.')}}],['다시 하기',()=>{got=[];go(0)},'sub']);
-}
-function intro(){
-  $('head').innerHTML='<h1>눈대중 테스트</h1><p>물 붓고, 피자 자르고, 10초 세기.<br>당신의 감은 몇 점인가요?</p>';
-  S.innerHTML=`<ellipse cx="180" cy="318" rx="172" ry="14" fill="#e6a800"/>
-  <circle cx="106" cy="122" r="96" fill="#d98a2b"/><circle cx="106" cy="122" r="82" fill="#fff0a8"/><g fill="#c91d14"><circle cx="66" cy="84" r="17"/><circle cx="122" cy="66" r="17"/><circle cx="160" cy="112" r="15"/><circle cx="52" cy="140" r="14"/></g>${face(106,118)}
-  <path d="M272 44c38 0 66 60 66 104s-29 68-66 68-66-24-66-68 28-104 66-104z" fill="#fff"/>${face(272,136,'sleep')}
-  <path d="M70 212H38q-14 0-14 14t14 14h36M290 212h32q14 0 14 14t-14 14h-36" fill="none" stroke="#8f120b" stroke-width="12"/>
-  <path d="M62 190h236l-16 96q-5 30-36 30H114q-31 0-36-30z" fill="#c91d14"/><path d="M75 268h210l-3 18q-5 30-36 30H114q-31 0-36-30z" fill="#8f120b"/><path d="M52 190h256" stroke="#fff" stroke-width="14" stroke-linecap="round"/>${face(180,234,'wow','#fff')}`;
-  say();ctl(['시작하기',()=>go(0)]);
-}
-function go(n){
-  release();cancelAnimationFrame(raf);release=()=>{};S.onpointerdown=S.onpointermove=null;step=n;
-  S.style.display='';$('card').hidden=true;dots();
-  [intro,water,pizza,egg,result][n+1]();scrollTo(0,0);
+  show('result');
+  const avg=Math.round(got.reduce((s,g)=>s+g.score,0)/GAMES.length),[,name,line]=RANK.find(r=>avg>=r[0]),fresh=best.all==null||avg>best.all;
+  if(fresh){best.all=avg;save()}
+  $('head').innerHTML='';
+  $('card').innerHTML=`<h2>${name}</h2><p>${line}</p><div class="big">${avg}점</div><small>${fresh?'내 최고 기록이에요!':`내 최고 기록 ${best.all}점`}</small><dl>${got.map((g,i)=>`<div><dt>${GAMES[i].name}</dt><dd>${g.score}점</dd><span><i style="width:${g.score}%"></i></span></div>`).join('')}</dl>`;
+  ctl(['결과 복사해서 자랑하기',e=>copy(`눈대중 테스트 ${avg}점\n나는 "${name}"\n\n${got.map((g,i)=>`${GAMES[i].name}: ${g.score}점`).join('\n')}\n\n너는 몇 점?`,e.currentTarget)],['다시 하기',()=>{got=[];play(0)},'sub half'],['다른 게임',home,'sub half']);
 }
 addEventListener('blur',()=>release());
-const boot=d=>{got=Array.isArray(d?.got)?d.got:[];go(Number.isInteger(d?.step)?clamp(d.step,-1,Math.min(3,got.length)):-1)};
+const boot=d=>{
+  if(!d||!['play','result'].includes(d.view)||!GAMES[d.cur])return home();
+  mode=d.mode=='all'?'all':'one';cur=d.cur;got=Array.isArray(d.got)?d.got:[];
+  if(d.view=='result'&&GAMES.every((_,i)=>got[i]))result();else play(cur);
+};
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({step,got}));
+hot?.snapshot?.(()=>({view,mode,cur,got}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script></body></html>
