@@ -2,7 +2,7 @@
 
 당신의 감은 몇 점? 계량컵도, 자도, 시계도 없이 눈대중으로 맞히는 미니게임 모음이에요.
 
-**[바로 해보기](https://jayun1218.github.io/nundaejung/)**
+**[바로 해보기](https://nundaejung.haru-flower.workers.dev/)**
 
 ![첫 화면, 사탕 개수 세기, 회전초밥 잡기](docs/screenshot.png)
 
