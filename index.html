@@ -156,17 +156,24 @@ function sauce(){
   draw();
 }
 
-/* 5. 사탕 개수: 2초 보고 맞히기 */
+/* 5. 사탕 개수: 2초 보고 맞히기. 알사탕은 [밝은 쪽, 가운데, 가장자리] 색으로 그린다 */
+const BALL=[['#fbffd8','#d5e27a','#9fb53c'],['#ffe3d2','#f29a7c','#cc5b45'],['#fff0b8','#eeb13a','#bd7611'],['#fffbe0','#f3dd75','#cfa92c'],['#fff8f3','#ecd0c4','#c39a8c'],['#f3b0b4','#a92843','#6b0f26']];
+document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${BALL.map((c,i)=>`<radialGradient id="ball${i}" cx=".4" cy=".34" r=".68"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`).join('')}</defs></svg>`);
+const ball=(x,y,r,i,a=0)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(r/20).toFixed(3)})"><circle r="20" fill="url(#ball${i})" stroke="${BALL[i][2]}" stroke-width="1"/><g transform="rotate(${Math.round(a)})" fill="none" stroke="#fff" stroke-linecap="round"><path d="M-13-11Q0-17 13-11M-17-4Q0-10 17-4M-17 5Q0 0 16 6M-12 13Q0 8 11 14" stroke-width="1.5" opacity=".45"/><path d="M-10-7Q2-12 10-8M-8 9Q2 5 12 10" stroke-width=".8" opacity=".6"/></g><ellipse cx="-7" cy="-9" rx="5" ry="3" transform="rotate(-35 -7 -9)" fill="#fff" opacity=".85"/></g>`;
 function candy(){
-  const N=Math.round(rnd(17,62)),C=['#c91d14','#58b8e8','#ffc91f','#f58ab0','#7ec850'],spots=[];
-  for(let r=0;r<10;r++)for(let c=0;c<8-r%2;c++)spots.push([79+c*28.8+r%2*14.4+rnd(-3,3),96+r*22.5+rnd(-3,3)]);
-  for(let i=spots.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]]}
-  const dotsvg=spots.slice(0,N).map(([x,y],i)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${C[i%5]}" stroke="#3a0d08" stroke-opacity=".25" stroke-width="2"/>`).join('');
+  /* 사탕 크기가 매번 달라서 쌓인 높이만 보고는 개수를 알 수 없다 */
+  const R=rnd(12,16.5),spots=[],cols=Math.floor(232/(2*R)),gap=232/cols;
+  for(let y=312-R;y>88+R;y-=R*1.76){const odd=spots.rows=(spots.rows||0)+1,k=cols-(odd%2?0:1),row=[];
+    for(let c=0;c<k;c++)row.push([180+(c-(k-1)/2)*gap+rnd(-1,1),y+rnd(-1.5,1.5)]);
+    spots.push(...row.sort(()=>Math.random()-.5))}
+  const N=Math.round(rnd(15,Math.min(75,spots.length))),
+    dotsvg=spots.slice(0,N).map(([x,y])=>ball(x,y,R,Math.floor(rnd(0,6)),rnd(0,180))).join('');
   let see='ready',g=40;
   head('사탕이 몇 개일까요?','딱 2초만 보여드려요. 세지 말고 느끼세요.');say();
   const draw=()=>{const open=see=='look'||see=='done';
-    S.innerHTML=`<ellipse cx="180" cy="322" rx="140" ry="12" fill="#e6a800"/><rect x="54" y="66" width="252" height="254" rx="34" fill="#fff" stroke="#8f120b" stroke-width="8"/><rect x="66" y="28" width="228" height="40" rx="12" fill="#c91d14"/><path d="M66 52h228v4q0 12-12 12H78q-12 0-12-12z" fill="#8f120b"/>
-    ${open?dotsvg:`<rect x="58" y="100" width="244" height="186" fill="#c91d14"/>${see=='mix'?`<text x="180" y="180" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="64" fill="#fff">${g}개</text>`:''}${face(180,see=='mix'?222:186,see=='mix'?'smile':'sleep','#fff')}`}`};
+    S.innerHTML=`<ellipse cx="180" cy="324" rx="146" ry="12" fill="#e6a800"/><path d="M50 62h260l-8 236q-1 22-24 22H82q-23 0-24-22z" fill="${open?'#effae6':'#2f9e3f'}" stroke="#1d7430" stroke-width="7"/>
+    ${open?dotsvg:`<path d="M53 116q127 46 254 0l-1 26q-126 44-252 0z" fill="#1d7430"/><text x="180" y="${see=='mix'?218:212}" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="${see=='mix'?62:50}" fill="#fff">${see=='mix'?g+'개':'알사탕'}</text>${face(180,240,see=='mix'?'smile':'sleep','#fff')}${[[82,292,0],[112,300,2],[250,300,1],[280,290,5],[84,92,3],[276,92,4]].map(([x,y,i])=>ball(x,y,15,i,i*30)).join('')}`}
+    <rect x="38" y="28" width="284" height="44" rx="13" fill="#fff"/><path d="M38 54h284v5q0 13-13 13H51q-13 0-13-13z" fill="#dfe6da"/>`};
   ctl(['2초 보기',()=>{see='look';ctl();say('지금!');draw();tm=setTimeout(()=>{see='mix';say();
     const set=v=>{g=clamp(v,1,80);s.input.value=g;draw()};
     const [,,ok]=ctl(['하나 빼기',()=>set(g-1),'sub half'],['하나 더하기',()=>set(g+1),'sub half'],['이만큼이다',()=>{see='done';const e=Math.abs(g-N);finish(100-e/N*150,`${g}개 (정답 ${N}개)`,!e?'혹시 사탕 공장 하세요?':e/N<.15?'거의 다 왔어요.':g>N?'욕심이 많으시네요.':'누가 몰래 먹은 줄 알았어요.');draw()}]);
@@ -204,7 +211,7 @@ const GAMES=[
   {id:'pizza',name:'피자 반 가르기',run:pizza,pic:'<circle cx="60" cy="48" r="42" fill="#d98a2b"/><circle cx="60" cy="48" r="34" fill="#fff0a8"/><g fill="#c91d14"><circle cx="44" cy="34" r="8"/><circle cx="78" cy="44" r="8"/><circle cx="50" cy="66" r="8"/></g><path d="M60 0v96" stroke="#3a0d08" stroke-width="4" stroke-dasharray="7 5"/>'},
   {id:'egg',name:'10초 재우기',run:egg,pic:'<path d="M60 4c20 0 34 32 34 54S78 92 60 92 26 80 26 58 40 4 60 4z" fill="#fff" stroke="#ffe3b0" stroke-width="4"/><g transform="translate(12 12) scale(.8)">'+face(60,54,'sleep')+'</g>'},
   {id:'sauce',name:'떡볶이 색 맞추기',run:sauce,pic:'<circle cx="60" cy="48" r="43" fill="#8f120b"/><circle cx="60" cy="46" r="42" fill="#fff"/><circle cx="60" cy="46" r="35" fill="#e2401b"/><g fill="#fff"><rect x="34" y="28" width="32" height="11" rx="5.5" transform="rotate(-20 50 34)"/><rect x="54" y="44" width="32" height="11" rx="5.5" transform="rotate(25 70 50)"/><rect x="36" y="58" width="32" height="11" rx="5.5"/></g>'},
-  {id:'candy',name:'사탕 개수 세기',run:candy,pic:'<rect x="24" y="20" width="72" height="72" rx="12" fill="#fff" stroke="#8f120b" stroke-width="5"/><rect x="28" y="4" width="64" height="16" rx="5" fill="#c91d14"/>'+[[40,78],[58,80],[78,77],[48,62],[68,62],[84,58],[38,46],[60,45]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="8" fill="${['#c91d14','#58b8e8','#ffc91f','#f58ab0'][i%4]}"/>`).join('')},
+  {id:'candy',name:'사탕 개수 세기',run:candy,pic:'<path d="M22 20h76l-3 66q0 8-8 8H33q-8 0-8-8z" fill="#2f9e3f"/><rect x="17" y="6" width="86" height="16" rx="5" fill="#fff" stroke="#c9d6c2" stroke-width="2"/>'+[[42,78,0],[62,80,1],[80,77,2],[52,60,5],[72,60,3],[60,42,4]].map(([x,y,i])=>ball(x,y,11,i,i*35)).join('')},
   {id:'pancake',name:'호떡 동그랗게',run:pancake,pic:'<rect x="8" y="4" width="104" height="88" rx="14" fill="#4d1a12"/><circle cx="60" cy="48" r="31" fill="#f0a94a" stroke="#b86a1c" stroke-width="5"/><g transform="translate(12 10) scale(.8)">'+face(60,42)+'</g>'}
 ];
 const RANK=[[95,'인간 계량컵','저울이 당신을 보고 배웁니다.'],[85,'눈금 달린 사람','눈에 자가 들어 있는 것 같아요.'],[70,'엄마 손맛 후계자','"적당히"의 뜻을 아는 사람이에요.'],[50,'대충의 달인','틀렸는데 표정은 당당해요.'],[0,'한강 라면 장인','계량컵을 꼭 사세요.']];
